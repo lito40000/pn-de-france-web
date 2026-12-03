@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>PN de France</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+
+<style>
+/* ---- Leaflet essentials (hand-inlined) ---- */
+.leaflet-pane,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-container{overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:none;outline:0}
+.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}
+.leaflet-pane{z-index:400}.leaflet-overlay-pane{z-index:400}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}
+.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}
+.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .25s cubic-bezier(0,0,.25,1)}
+.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}
+.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{transition:none}
+.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:grab}.leaflet-dragging .leaflet-grab{cursor:grabbing}
+.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-image-layer,.leaflet-pane>svg path{pointer-events:none}
+.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive{pointer-events:auto}
+.leaflet-marker-icon{display:block}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}
+.leaflet-tooltip{position:absolute;pointer-events:none;white-space:nowrap}
+.leaflet-cluster-anim .leaflet-marker-icon,.leaflet-cluster-anim .leaflet-marker-shadow{transition:transform .3s ease-out,opacity .3s ease-in}
+.leaflet-cluster-spider-leg{transition:stroke-dashoffset .3s ease-out,stroke-opacity .3s ease-in}
+
+/* ---- App ---- */
+:root{
+  --bg:#0f1720; --sea:#0d1b26; --land:#17242f; --border:#2a3b49;
+  --ink:#eef3f7; --muted:#8fa3b3; --accent:#ff5a4e; --accent2:#ffb02e;
+  --card:#141f29ee; --line:#22323f;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--sea);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+#map{position:absolute;inset:0;background:radial-gradient(ellipse at 45% 40%,#13283a 0%,var(--sea) 70%)}
+
+/* top bar */
+.top{position:absolute;z-index:1100;left:12px;right:12px;top:calc(12px + var(--safe-t));display:flex;gap:8px;align-items:center}
+.brand{flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;height:46px;border-radius:14px;background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font-weight:700;letter-spacing:.2px}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #ff5a4e33}
+.brand small{font-weight:500;color:var(--muted)}
+.search{flex:1;position:relative}
+.search input{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);font:inherit;font-size:16px;padding:0 40px 0 40px;outline:none}
+.search input:focus{border-color:#3d5568}
+.search svg{position:absolute;left:13px;top:14px;opacity:.6}
+.search .clear{position:absolute;right:6px;top:7px;width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:20px;display:none;cursor:pointer}
+.results{position:absolute;left:0;right:0;top:52px;max-height:50vh;overflow:auto;border-radius:14px;background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);display:none}
+.results button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;padding:11px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.results button:last-child{border-bottom:0}
+.results button:hover,.results button:focus{background:#1c2a36;outline:none}
+.results b{font-weight:600}
+.results span{color:var(--muted);font-size:13px}
+.results .empty{padding:14px;color:var(--muted)}
+@media (max-width:560px){.brand small{display:none}.brand{padding:0 10px}}
+
+/* map controls */
+.ctrls{position:absolute;z-index:1000;right:12px;bottom:calc(24px + var(--safe-b));display:flex;flex-direction:column;gap:8px;transition:bottom .3s}
+.ctrls button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);font-size:22px;cursor:pointer;display:grid;place-items:center}
+.ctrls button.off{opacity:.55}.ctrls button.off svg{stroke-dasharray:2 2}
+.ctrls button:active{transform:scale(.95)}
+.count{position:absolute;z-index:1000;left:12px;bottom:calc(24px + var(--safe-b));padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.count b{color:var(--ink)}
+
+/* clusters */
+.cl{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;font-size:12px;background:radial-gradient(circle at 35% 30%,#ff7a6f,var(--accent));box-shadow:0 0 0 5px #ff5a4e30,0 4px 14px #0008}
+.cl.m{background:radial-gradient(circle at 35% 30%,#ffc65e,#f08a1c);box-shadow:0 0 0 6px #f08a1c30,0 4px 14px #0008}
+.cl.l{background:radial-gradient(circle at 35% 30%,#ffe07a,#e7b316);color:#2a1c00;box-shadow:0 0 0 7px #e7b31630,0 4px 14px #0008}
+.dep-tip{background:#0d1620dd;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px}
+
+/* bottom sheet */
+.sheet{position:absolute;z-index:1200;left:0;right:0;bottom:0;padding:0 12px calc(12px + var(--safe-b));transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.sheet.open{transform:translateY(0)}
+.sheet .in{pointer-events:auto;max-height:calc(100vh - 90px - var(--safe-t));overflow-y:auto;overscroll-behavior:contain;max-width:520px;margin:0 auto;border-radius:22px;background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);padding:16px 16px 14px;box-shadow:0 -10px 40px #0007}
+.grab{width:38px;height:4px;border-radius:4px;background:#3a4c5a;margin:-6px auto 12px}
+.hd{display:flex;align-items:flex-start;gap:12px}
+.badge{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#ff5a4e22;border:1px solid #ff5a4e55}
+.hd h2{margin:0;font-size:20px;line-height:1.2}
+.hd p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:10px;border:0;background:#22323f;color:var(--ink);font-size:18px;cursor:pointer}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.meta div{background:#0f1922;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.meta small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.meta b{font-size:14px;font-weight:600;word-break:break-all}
+.note{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#2a1f10;border:1px solid #5a4220;color:#ffd79a;font-size:14px;white-space:pre-line}
+.info{display:grid;gap:6px;margin-top:10px;font-size:14px;color:var(--ink)}
+.info div{display:flex;gap:8px}.info small{flex:none;width:72px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px;padding-top:2px}
+.nav{margin-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;text-decoration:none;color:#fff;font-weight:600;font-size:14px;border:1px solid transparent}
+.nav a.g{background:#1a73e8}
+.nav a.w{background:#33ccff;color:#062433}
+.nav a.a{background:#22323f;border-color:#34495a}
+.nav a:active{transform:scale(.97)}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.views a{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px;border-radius:12px;border:1px solid #34495a;background:#1b2833;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.views a:active{transform:scale(.97)}
+.coords{margin-top:10px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.coords code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+.coords button{margin-left:auto;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+
+/* loading / import */
+.overlay{position:absolute;inset:0;z-index:2000;display:grid;place-items:center;background:var(--sea);transition:opacity .4s}
+.overlay.hide{opacity:0;pointer-events:none}
+.box{max-width:420px;padding:24px;text-align:center}
+.spin{width:36px;height:36px;border-radius:50%;border:3px solid #22323f;border-top-color:var(--accent);margin:0 auto 14px;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.box p{color:var(--muted)}
+.box textarea{width:100%;height:120px;border-radius:12px;background:#0f1922;color:var(--ink);border:1px solid var(--line);padding:10px;font:12px ui-monospace,monospace}
+.box .btn{margin-top:10px;padding:10px 16px;border-radius:12px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.leaflet-tile{visibility:inherit}.leaflet-tile-pane{z-index:200}.leaflet-tile-container{pointer-events:none}.leaflet-tile{user-select:none;-webkit-user-drag:none;border:0;max-width:none!important;max-height:none!important}.leaflet-fade-anim .leaflet-tile{will-change:opacity}.leaflet-fade-anim .leaflet-tile-loaded{opacity:1}
+.me{width:18px;height:18px;border-radius:50%;background:#2b8cff;border:3px solid #fff;box-shadow:0 0 0 8px #2b8cff33}
+#map{background:#e9e5dc!important}
+.lbl{position:absolute;left:11px;top:-10px;white-space:nowrap;font:700 11px/1 Inter,system-ui,sans-serif;color:#1b1b1b;background:#fff;border:1.5px solid #ff5a4e;border-radius:7px;padding:4px 6px;box-shadow:0 2px 6px #0004;pointer-events:none}
+.lbl.sm{font-size:9.5px;padding:3px 5px;left:10px;top:-8px;border-width:1px;border-radius:5px}
+.lbl span{font-weight:600;color:#555}
+.lbl.poi{border-color:#2b7de9;color:#123}
+
+.chips{position:absolute;z-index:1050;left:12px;right:12px;top:calc(66px + var(--safe-t));display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.line{background:#fff;color:#1b2a36;border-color:#fff}.chip.line.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.plist .fav{border-color:#ff5a4e66}
+.plist .all{border-color:#2b7de9}
+.chip.doc{background:#1e5aa8;border-color:#1e5aa8;color:#fff}
+.chip-lbl{flex:none;color:#334;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-left:4px;background:#ffffffcc;padding:3px 7px;border-radius:8px}
+.results{top:104px!important}
+.panel,.viewer{position:fixed;inset:0;z-index:2500;background:#0f1922;display:none;flex-direction:column}
+.panel.open,.viewer.open{display:flex}
+.phead,.vhead{display:flex;align-items:center;gap:10px;padding:calc(14px + var(--safe-t)) 14px 12px;border-bottom:1px solid var(--line)}
+.phead b{font-size:18px}.phead .x{margin-left:auto}
+.vhead b{display:block;font-size:16px}.vhead small{color:#ffb02e;font-size:12px;font-weight:600}
+.panel input{margin:12px 14px 4px;height:44px;border-radius:12px;border:1px solid var(--line);background:#16222c;color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+.plist{overflow:auto;padding:8px 14px 24px;display:grid;gap:8px}
+.plist button{text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:#16222c;color:var(--ink);font:inherit;cursor:pointer}
+.plist button b{font-size:16px}.plist button span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.plist .sec{display:flex;gap:12px;align-items:center;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:#16222c;color:var(--ink);font:inherit;text-decoration:none;cursor:pointer}
+.plist .sec i{font-style:normal;font-size:22px;width:30px;text-align:center}
+.plist .sec.sub{margin-left:18px}
+.plist .sec b{display:block;font-size:16px}.plist .sec span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.sech{margin:10px 2px 0;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px}
+.x.star{margin-left:auto;font-size:20px;color:#ffcc33}.x.star.on{background:#4a3a10}
+.hd .x.star + .x{margin-left:6px}
+.moreBtn{display:block;width:100%;margin-top:10px;padding:9px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#more{display:none}#more.open{display:block}
+.mynote{margin-top:12px}.mynote small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.mynote textarea{width:100%;border-radius:12px;border:1px solid var(--line);background:#0f1922;color:var(--ink);font:inherit;font-size:14px;padding:8px 10px;resize:vertical}
+.opt{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;padding:4px 2px}.opt input{width:20px;height:20px}
+.prog{display:grid;gap:8px}.prog .bar{height:10px;border-radius:5px;background:#22323f;overflow:hidden}.prog .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.prog span{color:var(--muted);font-size:13px}
+.cacheinfo{display:grid;gap:8px;margin-top:8px;color:var(--muted);font-size:13px}
+.dist{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}.dist small{display:block;font-weight:500;color:var(--muted)}
+.arrow{display:inline-block;transition:transform .2s}
+.warn{margin:12px 14px 4px;padding:12px;border-radius:12px;background:#3a2a0e;border:1px solid #7a5a1c;color:#ffd79a;font-size:14px;line-height:1.4}
+#vmap{flex:1;background:#fff}
+.credit{position:absolute;z-index:900;right:66px;bottom:calc(6px + var(--safe-b));font-size:10px;color:#5d7282}
+
+/* ---- intro animation ---- */
+#intro{position:fixed;inset:0;z-index:5000;background:#0f2236;transition:opacity .5s ease;cursor:pointer}
+#intro.out{opacity:0;pointer-events:none}
+#intro svg{width:100%;height:100%;display:block}
+#intro .skip{position:absolute;right:16px;bottom:calc(18px + var(--safe-b));color:#ffffffb0;font-size:13px;letter-spacing:.3px}
+.i-train{transform:translateX(-1150px)}
+#intro.play .i-train{animation:iTrain 2.1s cubic-bezier(.45,.05,.55,.95) .85s both}
+@keyframes iTrain{from{transform:translateX(-1150px)}to{transform:translateX(560px)}}
+.i-arm{transform-box:view-box;transform-origin:332px 640px;transform:rotate(88deg)}
+#intro.play .i-arm{animation:iArm 3.6s ease-in-out both}
+@keyframes iArm{0%{transform:rotate(88deg)}22%{transform:rotate(0deg)}78%{transform:rotate(0deg)}100%{transform:rotate(88deg)}}
+.i-l1,.i-l2{opacity:.12}
+#intro.play .i-l1{animation:iBlink .5s steps(1) 0s 6 both}
+#intro.play .i-l2{animation:iBlink .5s steps(1) .25s 6 both}
+@keyframes iBlink{0%{opacity:1}50%{opacity:.12}}
+.i-title{opacity:0}
+#intro.play .i-title{animation:iTitle .8s ease 3.1s both}
+@keyframes iTitle{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.i-wheel{transform-box:fill-box;transform-origin:center}
+#intro.play .i-wheel{animation:iSpin .25s linear infinite}
+@keyframes iSpin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="intro" role="img" aria-label="Animation : un train passe au passage à niveau">
+<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="iSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2236"/><stop offset=".55" stop-color="#3b4f7a"/><stop offset=".85" stop-color="#e98a5a"/><stop offset="1" stop-color="#f7c37a"/></linearGradient>
+  <linearGradient id="iRoad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f46"/><stop offset="1" stop-color="#23262b"/></linearGradient>
+  <radialGradient id="iGlow"><stop offset="0" stop-color="#ff3b30" stop-opacity=".9"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="400" height="800" fill="url(#iSky)"/>
+ <circle cx="300" cy="300" r="34" fill="#ffd28a" opacity=".85"/>
+ <path d="M0,380 C60,340 120,360 180,345 C250,330 320,360 400,340 V500 H0 Z" fill="#2b3550"/>
+ <path d="M0,420 C80,395 150,410 230,398 C300,388 350,405 400,398 V500 H0 Z" fill="#1f2a3f"/>
+ <rect y="480" width="400" height="320" fill="#1d2b22"/>
+ <path d="M170,480 L230,480 L400,800 L0,800 Z" fill="url(#iRoad)"/>
+ <path d="M199,520 v16 M198,570 v26 M196,640 v40 M194,730 v60" stroke="#e8e8e8" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+ <rect y="484" width="400" height="20" fill="#5d554c"/>
+ <rect x="-10" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="6" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="22" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="38" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="54" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="70" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="86" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="102" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="118" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="134" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="150" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="166" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="182" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="198" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="214" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="230" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="246" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="262" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="278" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="294" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="310" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="326" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="342" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="358" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="374" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="390" y="486" width="7" height="14" fill="#4b3a2b"/><rect x="406" y="486" width="7" height="14" fill="#4b3a2b"/>
+ <rect y="487" width="400" height="3" fill="#c9ccd1"/><rect y="497" width="400" height="3" fill="#c9ccd1"/>
+ <g class="i-train"><path d="M50,398 h250 v70 h-300 v-18 c0,-30 20,-52 50,-52 z" fill="#f4f6f8"/><rect x="0" y="446" width="300" height="9" fill="#d93226"/><rect x="0" y="455" width="300" height="4" fill="#1e5aa8"/><rect x="28" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="72" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="116" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="160" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="204" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="248" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="136" y="408" width="28" height="56" rx="3" fill="none" stroke="#c9d1d9" stroke-width="2"/><g><rect x="24" y="468" width="52" height="8" rx="3" fill="#2a2f35"/><circle class="i-wheel" cx="36" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/><circle class="i-wheel" cx="64" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/></g><g><rect x="224" y="468" width="52" height="8" rx="3" fill="#2a2f35"/><circle class="i-wheel" cx="236" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/><circle class="i-wheel" cx="264" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/></g><rect x="300" y="420" width="8" height="40" fill="#555"/><rect x="308" y="398" width="300" height="70" fill="#f4f6f8"/><rect x="308" y="446" width="300" height="9" fill="#d93226"/><rect x="308" y="455" width="300" height="4" fill="#1e5aa8"/><rect x="336" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="380" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="424" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="468" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="512" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="556" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="444" y="408" width="28" height="56" rx="3" fill="none" stroke="#c9d1d9" stroke-width="2"/><g><rect x="332" y="468" width="52" height="8" rx="3" fill="#2a2f35"/><circle class="i-wheel" cx="344" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/><circle class="i-wheel" cx="372" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/></g><g><rect x="532" y="468" width="52" height="8" rx="3" fill="#2a2f35"/><circle class="i-wheel" cx="544" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/><circle class="i-wheel" cx="572" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/></g><rect x="608" y="420" width="8" height="40" fill="#555"/><path d="M616,398 h250 c30,0 50,22 50,52 v18 h-300 z" fill="#f4f6f8"/><rect x="616" y="446" width="300" height="9" fill="#d93226"/><rect x="616" y="455" width="300" height="4" fill="#1e5aa8"/><rect x="644" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="688" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="732" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="776" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><rect x="820" y="410" width="32" height="22" rx="4" fill="#1d2b3a"/><path d="M872,410 h8 c14,2 24,10 28,22 h-36 z" fill="#1d2b3a"/><circle cx="910" cy="458" r="3.5" fill="#fff6c2"/><rect x="752" y="408" width="28" height="56" rx="3" fill="none" stroke="#c9d1d9" stroke-width="2"/><g><rect x="640" y="468" width="52" height="8" rx="3" fill="#2a2f35"/><circle class="i-wheel" cx="652" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/><circle class="i-wheel" cx="680" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/></g><g><rect x="840" y="468" width="52" height="8" rx="3" fill="#2a2f35"/><circle class="i-wheel" cx="852" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/><circle class="i-wheel" cx="880" cy="478" r="7" fill="#3a4047" stroke="#8a929b" stroke-width="2" stroke-dasharray="4 3"/></g></g>
+ <!-- sign post (foreground, right) -->
+ <rect x="340" y="470" width="8" height="250" fill="#d7dbe0"/>
+ <g transform="translate(344,470)">
+  <g transform="rotate(35)"><rect x="-44" y="-7" width="88" height="14" fill="#fff" stroke="#d93226" stroke-width="3"/></g>
+  <g transform="rotate(-35)"><rect x="-44" y="-7" width="88" height="14" fill="#fff" stroke="#d93226" stroke-width="3"/></g>
+ </g>
+ <rect x="318" y="520" width="52" height="24" rx="12" fill="#14171b"/>
+ <g class="i-l1"><circle cx="331" cy="532" r="26" fill="url(#iGlow)"/><circle cx="331" cy="532" r="8" fill="#ff3b30"/></g>
+ <g class="i-l2"><circle cx="357" cy="532" r="26" fill="url(#iGlow)"/><circle cx="357" cy="532" r="8" fill="#ff3b30"/></g>
+ <!-- barrier -->
+ <rect x="322" y="626" width="20" height="94" rx="4" fill="#cfd4da"/>
+ <g class="i-arm">
+  <rect x="40" y="634" width="296" height="12" rx="6" fill="#fff"/>
+  <rect x="40" y="634" width="18" height="12" fill="#d93226"/><rect x="77" y="634" width="18" height="12" fill="#d93226"/><rect x="114" y="634" width="18" height="12" fill="#d93226"/><rect x="151" y="634" width="18" height="12" fill="#d93226"/><rect x="188" y="634" width="18" height="12" fill="#d93226"/><rect x="225" y="634" width="18" height="12" fill="#d93226"/><rect x="262" y="634" width="18" height="12" fill="#d93226"/><rect x="299" y="634" width="18" height="12" fill="#d93226"/>
+  <circle cx="332" cy="640" r="9" fill="#8a929b"/>
+ </g>
+ <g class="i-title" font-family="Inter,system-ui,sans-serif" text-anchor="middle">
+  <text x="200" y="168" font-size="40" font-weight="800" fill="#fff">PN de France</text>
+  <text x="200" y="200" font-size="15" font-weight="500" fill="#ffffffcc" letter-spacing="1">PASSAGES À NIVEAU</text>
+ </g>
+</svg>
+<div class="skip">Toucher pour passer</div>
+</div>
+<div id="map"></div>
+
+<div class="top">
+  <div class="brand"><span class="dot"></span>PN <small>de France</small></div>
+  <div class="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Rechercher : PN, ligne, PK, commune…" autocomplete="off" enterkeyhint="search">
+    <button class="clear" id="clear" aria-label="Effacer">×</button>
+    <div class="results" id="results"></div>
+  </div>
+</div>
+<div class="chips" id="chips">
+  <button class="chip doc" id="openMenu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Sections</button>
+  <button class="chip line" id="lineBtn"><span id="lineLbl">Ligne : toutes</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+</div>
+
+<div class="panel" id="linePick"><div class="phead"><b>Sélectionner la ligne</b><button class="x" data-close="linePick">✕</button></div>
+  <input id="lineQ" type="search" inputmode="numeric" placeholder="Numéro de ligne, ex. 570000" autocomplete="off">
+  <div class="plist" id="lineList"></div></div>
+
+<div class="panel" id="menu"><div class="phead"><b>Sections</b><button class="x" data-close="menu">✕</button></div>
+  <div class="plist">
+    <button id="mFav" class="sec"><i>⭐</i><div><b>Mes favoris</b><span id="favCount">PN favoris et notes perso</span></div></button>
+    <button id="mOff" class="sec"><i>📥</i><div><b>Carte hors connexion</b><span>Télécharger la carte de ton secteur</span></div></button>
+    <button id="mS11" class="sec"><i>📄</i><div><b>Schémas S11 non mis à jour</b><span>Puyoo – Mousserolles · Nay – Lacq · Ligne 650 000</span></div></button>
+    <a class="sec" href="https://app.greenway.care/card-authenticated/card-credentials" target="_blank" rel="noopener"><i>⚡</i><div><b>Carte Greenway</b><span>Ouvre ta carte de recharge Greenway (connexion à ton compte)</span></div></a>
+    <a class="sec" href="https://carto.tchoo.net/" target="_blank" rel="noopener"><i>🚆</i><div><b>Carto Tchoo</b><span>Les trains en temps réel sur la carte du réseau</span></div></a>
+    <a class="sec" href="annuaire.html"><i>📞</i><div><b>Annuaire téléphonique</b><span>Appeler, SMS, WhatsApp, e-mail · tes contacts sont gardés</span></div></a>
+    <div class="sech">Planning</div>
+    <a class="sec sub" href="https://sncf.sharepoint.com/:x:/r/sites/INFRAPOLEAQUITAINE-UTM/CAT%20PUYOO/planning%202026.xlsx?d=w47a50dfbbcbb48b1982e66edc9d7b281&csf=1&web=1&e=40dLgP" target="_blank" rel="noopener"><i>📅</i><div><b>Planning 2026</b><span>CAT Puyoo · Excel SharePoint SNCF</span></div></a>
+    <a class="sec sub" href="https://sncf.sharepoint.com/:x:/r/sites/INFRAPOLEAQUITAINE-UTM/CAT%20PUYOO/planning%202027.xlsx?d=w9e1e92f44ce84a29b5facf0535b0759c&csf=1&web=1&e=LZMSDD" target="_blank" rel="noopener"><i>📅</i><div><b>Planning 2027</b><span>CAT Puyoo · Excel SharePoint SNCF</span></div></a>
+  </div></div>
+
+<div class="panel" id="favs"><div class="phead"><b>Mes favoris</b><button class="x" data-close="favs">✕</button></div>
+  <div class="plist" id="favList"></div></div>
+
+<div class="panel" id="near"><div class="phead"><b>PN les plus proches</b><button class="x" data-close="near">✕</button></div>
+  <div class="warn" id="nearMsg" style="display:none"></div>
+  <div class="plist" id="nearList"></div></div>
+
+<div class="panel" id="offline"><div class="phead"><b>Carte hors connexion</b><button class="x" data-close="offline">✕</button></div>
+  <div class="plist">
+    <div class="warn" style="margin:0;background:#10283a;border-color:#245a80;color:#cfe6ff">Télécharge la carte une fois avec du réseau (de préférence en Wi-Fi) : elle s'affichera ensuite même sans connexion. Les PN, fiches et schémas S11 marchent déjà hors connexion. Les fonds « Plan », « Clair » et « Sombre » sont concernés, pas « Satellite ».</div>
+    <label class="opt"><input type="checkbox" id="offDetail"> Version détaillée (rues jusqu'au plus près, environ 4 fois plus lourde)</label>
+    <button class="sec" id="offSector"><i>🗺️</i><div><b>Mon secteur : Landes + Pyrénées-Atlantiques</b><span id="offSectorEst"></span></div></button>
+    <button class="sec" id="offView"><i>🔲</i><div><b>Zone affichée à l'écran</b><span id="offViewEst">Ferme ce panneau, cadre la zone voulue puis reviens ici</span></div></button>
+    <div id="offProg" class="prog" style="display:none"><div class="bar"><i id="offBar"></i></div><span id="offTxt"></span><button class="sec" id="offStop" style="justify-content:center">Arrêter</button></div>
+    <div class="cacheinfo"><span id="offSize">—</span><button class="sec" id="offClear" style="justify-content:center;padding:10px">Supprimer la carte enregistrée</button></div>
+  </div></div>
+
+<div class="panel" id="docs"><div class="phead"><b>Schémas S11</b><button class="x" data-close="docs">✕</button></div>
+  <div class="warn">⚠️ Schémas S11 <b>non mis à jour</b> — copies non tenues à jour, à utiliser à titre indicatif uniquement. Document interne SNCF : ne pas diffuser.</div>
+  <div class="plist" id="docList"></div></div>
+
+<div class="viewer" id="viewer"><div class="vhead"><button class="x" id="vClose">‹</button><div><b id="vTitle"></b><small>S11 non mis à jour</small></div></div><div id="vmap"></div></div>
+
+<div class="ctrls" id="ctrls">
+  <button id="zin" aria-label="Zoom avant">+</button>
+  <button id="zout" aria-label="Zoom arrière">−</button>
+  <button id="loc" aria-label="Ma position"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button id="nearBtn" aria-label="PN les plus proches"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/><path d="M19 4l2-2M21 7h-2M17 3V1"/></svg></button>
+  <button id="lblBtn" aria-label="Afficher / masquer les noms des PN"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h11v2M8.5 5v13M6.5 18h4"/><path d="M14 12v-1.5h7V12M17.5 10.5V18M16 18h3"/></svg></button>
+  <button id="layer" aria-label="Changer de fond"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
+  <button id="home" aria-label="Toute la France"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div class="count" id="count">Chargement…</div>
+<div class="credit">© OpenFreeMap © OpenStreetMap · Esri</div>
+
+<div class="sheet" id="sheet"><div class="in">
+  <div class="grab"></div>
+  <div class="hd">
+    <div class="badge"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff5a4e" stroke-width="2" stroke-linecap="round"><path d="M4 21 20 5M4 5l16 16"/><circle cx="12" cy="13" r="0"/></svg></div>
+    <div><h2 id="t"></h2><p id="st"></p></div>
+    <button class="x star" id="favBtn" aria-label="Favori">☆</button>
+    <button class="x" id="close" aria-label="Fermer">✕</button>
+  </div>
+  <div class="nav">
+    <a class="g" id="nG" target="_blank" rel="noopener">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>Google Maps</a>
+    <a class="w" id="nW" target="_blank" rel="noopener">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C7 3 3 6.6 3 11c0 2 .8 3.8 2.2 5.2-.2 1-.8 2-1.7 2.8 1.8 0 3.3-.6 4.3-1.4 1.3.6 2.7.9 4.2.9 5 0 9-3.6 9-8s-4-7.5-9-7.5ZM9 11.5a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm6 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z"/></svg>Waze</a>
+    <a class="a" id="nA" target="_blank" rel="noopener">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8-8-2Z"/></svg>Autre GPS</a>
+  </div>
+  <div class="views"><a id="vSV" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><path d="M9.5 9h5l1 6h-2l-.5 6h-3l-.5-6h-2z"/></svg>Street View</a><a id="vMP" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Mapillary</a></div>
+  <p class="note" id="note"></p>
+  <button class="moreBtn" id="moreBtn">Infos et notes ▾</button>
+  <div id="more">
+  <div class="meta" id="meta">
+    <div><small>Ligne</small><b id="mLigne"></b></div>
+    <div><small>Voie</small><b id="mVoie"></b></div>
+    <div><small>PK</small><b id="mPk"></b></div>
+  </div>
+  <div class="info" id="info"></div>
+  <div class="mynote"><small>Mes notes</small><textarea id="myNote" rows="2" placeholder="Accès, portail, où se garer… (enregistré sur ce téléphone)"></textarea></div>
+  <div class="coords"><span>GPS</span><code id="cc"></code><button id="copy">Copier</button></div>
+  </div>
+</div></div>
+
+<div class="overlay" id="overlay"><div class="box" id="box"><div class="spin"></div><p>Chargement de la carte…</p></div></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="lib/leaflet.markercluster.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/leaflet-maplibre-gl.js"></script>
+<script src="pn.js"></script>
+<script src="s11/index.js" onerror="window.S11=[]"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+const FR_BOUNDS = [[41.2, -5.3], [51.2, 9.7]];
+// One shared canvas for every circle drawn on the map: a second canvas laid on top
+// would swallow the taps meant for the PN points (bug: only the first PN could be opened).
+let ptRenderer = null;
+let openedAt = 0, map, cluster, PN = [], markers = [], selected = null, selRing = null;
+
+function initMap(){
+  map = L.map('map', {zoomControl:false, attributionControl:false, preferCanvas:true, minZoom:5, maxZoom:19,
+    zoomSnap:0.25, wheelPxPerZoomLevel:90, maxBounds:[[38,-12],[54,16]], maxBoundsViscosity:0.8});
+  map.fitBounds(FR_BOUNDS, {padding:[10,10]});
+  ptRenderer = L.canvas({padding:.5, tolerance:6});
+  map.options.renderer = ptRenderer;
+  $('zin').onclick = () => map.zoomIn();
+  $('zout').onclick = () => map.zoomOut();
+  $('home').onclick = () => { closeSheet(); map.flyToBounds(FR_BOUNDS, {duration:.8}); };
+  map.on('click', () => { if(Date.now() - openedAt > 400) closeSheet(); });
+}
+
+function parseName(n){
+  const m = n.match(/^(\d+)(?:-(\w+))?\s+(\d+)\+(\d+)\s+PN\s+(.+)$/);
+  if(!m) return {title:n, ligne:'—', voie:'—', pk:'—'};
+  const est = /\(PK estimé\)/.test(m[5]);
+  return {title:'PN ' + m[5].replace(/\s*\(PK estimé\)/, ''), ligne:m[1], voie:m[2] || '—', pk:(est ? '≈ ' : '') + m[3] + '+' + m[4],
+    note:est ? 'PK estimé : ce point a été ajouté sur ta carte sans PK.' : ''};
+}
+const CLASSES = {'10':'Gardé sans barrières (agent)','11':'Gardé avec barrières','12':'Gardé avec barrières','13':'Gardé avec barrières','14':'Gardé avec barrières + piétons','15':'Gardé avec barrières + piétons','16':'Gardé avec barrières + piétons',
+  '17':'Barrières auto + feux (SAL 2)','18':'Barrières auto + feux + îlot (SAL 2)','19':'4 demi-barrières + feux (SAL 4)','20':'Sans barrières ni feux','21':'Feux sans barrières (SAL 0)',
+  '31':'Piétons sans portillons','32':'Piétons avec portillons','41':'Privé sans barrières','42':'Privé avec barrières','43':'Privé avec barrières','44':'Privé avec barrières','45':'Privé piétons sans portillons','46':'Privé piétons avec portillons'};
+let COM = [''];
+function extra(p, cls, obs, com){
+  p.cls = cls || ''; p.obs = obs || ''; p.com = COM[com || 0] || '';
+  p.key += ' ' + norm(p.com + ' ' + p.obs);
+  return p;
+}
+function parseZone(z){
+  const [name, desc, la, lo, line, voie, cls, obs, com] = z;
+  const isPN = /\bPN\s+\d+/i.test(name) || /^\d+$/.test(name);
+  const mk = desc.match(/PK\s*(\d+)(?:[.,](\d+))?/i);
+  const pk = mk ? mk[1] + (mk[2] ? '+' + mk[2].padEnd(3, '0') : '') : '—';
+  const note = desc.replace(/^PK\s*[\d.,]+\s*/i, '').replace(/^\(\s*|\s*\)$/g, '').trim();
+  const title = /^\d+$/.test(name) ? 'PN ' + name : name;
+  return {title, ligne:line || '—', voie:voie || '—', pk, note,
+    kind:isPN ? 'zpn' : 'poi', name, lat:la / 1e5, lon:lo / 1e5,
+    key:norm(title + ' ' + desc + ' ' + (line || '') + ' ' + (line && voie ? line + '-' + voie : '') + ' ' + pk + ' ' + pk.replace('+', '.')), _x:[cls, obs, com]};
+}
+
+function drawPoints(){
+  const r = ptRenderer;
+  cluster = L.markerClusterGroup({
+    chunkedLoading:true, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
+    maxClusterRadius: z => z < 8 ? 70 : z < 10 ? 50 : 30,
+    disableClusteringAtZoom:12,
+    iconCreateFunction: c => {
+      const n = c.getChildCount();
+      const cls = n >= 500 ? 'l' : n >= 50 ? 'm' : '';
+      const s = n >= 500 ? 52 : n >= 50 ? 42 : 34;
+      return L.divIcon({html:'<div class="cl ' + cls + '" style="width:' + s + 'px;height:' + s + 'px">' + (n >= 1000 ? (n/1000).toFixed(1).replace('.0','') + 'k' : n) + '</div>', className:'', iconSize:[s, s]});
+    }
+  });
+  markers = PN.map((p, i) => {
+    const poi = p.kind === 'poi';
+    const m = L.circleMarker([p.lat, p.lon], {renderer:r, radius:poi ? 6 : 8, color:'#fff', weight:2.5,
+      fillColor:poi ? '#2b7de9' : (p.kind === 'zpn' ? '#e8261b' : '#ff5a4e'), fillOpacity:1, bubblingMouseEvents:false});
+    m._pnIdx = i;
+    return m;
+  });
+  cluster.on('click', e => { if(e.layer && e.layer._pnIdx != null){ if(e.originalEvent) L.DomEvent.stop(e.originalEvent); openSheet(e.layer._pnIdx); } });
+  cluster.addLayers(markers);
+  map.addLayer(cluster);
+  markers.forEach((m, i) => { const f = favOf(PN[i]); if(f && f.f) styleMarker(i); });
+  let lblT; const lblLater = () => { clearTimeout(lblT); lblT = setTimeout(updateLabels, 120); };
+  map.on('moveend zoomend', lblLater);
+  cluster.on('animationend', lblLater);
+  updateLabels();
+  const nPN = PN.filter(p => p.kind !== 'poi').length;
+  $('count').innerHTML = '<b>' + nPN.toLocaleString('fr-FR') + '</b> passages à niveau';
+}
+
+let labelLayer = null;
+let labelsOn = true; try { labelsOn = localStorage.getItem('labels') !== '0'; } catch(e){}
+function toggleLabels(){
+  labelsOn = !labelsOn;
+  try { localStorage.setItem('labels', labelsOn ? '1' : '0'); } catch(e){}
+  $('lblBtn').classList.toggle('off', !labelsOn);
+  $('count').textContent = labelsOn ? 'Noms des PN affichés' : 'Noms des PN masqués';
+  updateLabels();
+}
+function updateLabels(){
+  if(labelLayer){ map.removeLayer(labelLayer); labelLayer = null; }
+  if(!labelsOn) return;
+  const zm = map.getZoom();
+  if(zm < 12) return;
+  const b = map.getBounds().pad(0.1), items = [], showPk = zm >= 15, size = zm >= 14 ? ' sm' : '';
+  const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  for(let i = 0; i < PN.length && items.length < 250; i++){
+    const p = PN[i];
+    if(!b.contains([p.lat, p.lon]) || (lineFilter && p.ligne !== lineFilter)) continue;
+    if(markers[i] && !map.hasLayer(markers[i])) continue;  // still inside a cluster
+    items.push(L.marker([p.lat, p.lon], {interactive:false, keyboard:false,
+      icon:L.divIcon({className:'', iconSize:[0, 0], html:'<div class="lbl' + size + (p.kind === 'poi' ? ' poi' : '') + '">' + (favOf(p) && favOf(p).f ? '★ ' : '') + esc(p.title) + (p.ligne !== '—' ? ' <span>' + p.ligne + (showPk && p.pk !== '—' ? ' · PK ' + p.pk : '') + '</span>' : (showPk && p.pk !== '—' ? ' <span>PK ' + p.pk + '</span>' : '')) + '</div>'})}));
+  }
+  labelLayer = L.layerGroup(items).addTo(map);
+}
+function openSheet(i){
+  const p = PN[i]; selected = i; openedAt = Date.now();
+  $('t').textContent = p.title;
+  $('st').textContent = [p.ligne !== '—' ? 'Ligne ' + p.ligne : '', p.pk !== '—' ? 'PK ' + p.pk : '', p.kind === 'poi' ? 'Point d\'intérêt' : ''].filter(Boolean).join(' · ') || 'Passage à niveau';
+  $('note').textContent = p.note || ''; $('note').style.display = p.note ? 'block' : 'none';
+  $('meta').style.display = (p.ligne !== '—' || p.pk !== '—') ? '' : 'none';
+  const rows = [['Commune', p.com], ['Route', p.obs], ['Type', CLASSES[p.cls] || (p.cls ? 'Classe ' + p.cls : '')]].filter(r => r[1]);
+  if(p.sncf) rows.push(['Source', 'Données SNCF Réseau (absent de ta carte)']);
+  if(p.snap) rows.push(['Position', 'Recalée sur le croisement route/voie (OpenStreetMap)']);
+  $('info').innerHTML = rows.map(r => '<div><small>' + r[0] + '</small><span>' + r[1].replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</span></div>').join('');
+  $('mLigne').textContent = p.ligne; $('mVoie').textContent = p.voie; $('mPk').textContent = p.pk;
+  const ll = p.lat.toFixed(5) + ',' + p.lon.toFixed(5);
+  $('cc').textContent = p.lat.toFixed(5) + ', ' + p.lon.toFixed(5);
+  $('nW').href = 'https://waze.com/ul?ll=' + ll + '&navigate=yes';
+  if(IOS){
+    $('nG').href = 'comgooglemaps://?daddr=' + ll + '&directionsmode=driving';   // falls back to Safari if not installed
+    $('nA').href = 'maps://?daddr=' + ll + '&dirflg=d';
+  } else {
+    $('nG').href = 'google.navigation:q=' + ll + '&mode=d';
+    $('nA').href = 'geo:' + ll + '?q=' + ll + '(' + encodeURIComponent(p.title) + ')';
+  }
+  $('vSV').href = 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + ll;
+  $('vMP').href = 'https://www.mapillary.com/app/?lat=' + p.lat.toFixed(6) + '&lng=' + p.lon.toFixed(6) + '&z=17';
+  $('copy').textContent = 'Copier';
+  showFavState(p);
+  let moreOpen = false; try { moreOpen = localStorage.getItem('more') === '1'; } catch(e){}
+  const fv = favOf(p); if(fv && fv.note) moreOpen = true;
+  $('more').classList.toggle('open', moreOpen); $('moreBtn').textContent = moreOpen ? 'Masquer les infos ▴' : 'Infos et notes ▾';
+  $('sheet').classList.add('open');
+  const sh = $('sheet').firstElementChild.offsetHeight;
+  $('ctrls').style.bottom = 'calc(' + (sh + 36) + 'px + var(--safe-b))';
+  $('ctrls').style.visibility = (innerHeight - sh - 36 < 330) ? 'hidden' : '';
+  if(selRing) map.removeLayer(selRing);
+  selRing = L.circleMarker([p.lat, p.lon], {renderer:ptRenderer, radius:14, color:'#ffb02e', weight:3, fill:false, interactive:false}).addTo(map);
+}
+function closeSheet(){
+  $('sheet').classList.remove('open');
+  $('ctrls').style.bottom = ''; $('ctrls').style.visibility = '';
+  if(selRing){ map.removeLayer(selRing); selRing = null; }
+  selected = null;
+}
+$('close').onclick = closeSheet;
+$('moreBtn').onclick = () => {
+  const o = !$('more').classList.contains('open');
+  $('more').classList.toggle('open', o); $('moreBtn').textContent = o ? 'Masquer les infos ▴' : 'Infos et notes ▾';
+  try { localStorage.setItem('more', o ? '1' : '0'); } catch(e){}
+  const sh = $('sheet').firstElementChild.offsetHeight;
+  $('ctrls').style.bottom = 'calc(' + (sh + 36) + 'px + var(--safe-b))';
+  $('ctrls').style.visibility = (innerHeight - sh - 36 < 330) ? 'hidden' : '';
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('cc').textContent); $('copy').textContent = 'Copié ✓'; }
+  catch(e){ const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('cc')); s.removeAllRanges(); s.addRange(rg); $('copy').textContent = 'Sélectionné'; }
+};
+
+function goTo(i){
+  $('results').style.display = 'none'; $('q').blur();
+  const p = PN[i];
+  cluster.zoomToShowLayer(markers[i], () => { map.flyTo([p.lat, p.lon], Math.max(map.getZoom(), 14), {duration:.6}); openSheet(i); });
+}
+
+/* search */
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+let tmr;
+$('q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(search, 120); $('clear').style.display = $('q').value ? 'block' : 'none'; });
+$('q').addEventListener('focus', () => { if(lineFilter && !$('q').value) search(true); });
+$('q').addEventListener('keydown', e => { if(e.key === 'Enter'){ const b = $('results').querySelector('button'); if(b) b.click(); } });
+$('clear').onclick = () => { $('q').value = ''; $('clear').style.display = 'none'; $('results').style.display = 'none'; };
+function search(force){
+  const q = norm($('q').value);
+  const box = $('results');
+  if(!q && !(lineFilter && force)){ box.style.display = 'none'; return; }
+  const wantPN = /\bpn\s*(\S+)/.exec(q);
+  const toks = q.replace(/\bpn\s*\S*/, '').split(' ').filter(Boolean);
+  let out = [];
+  const lim = lineFilter ? 1000 : 40;
+  for(let i = 0; i < PN.length && out.length < lim; i++){
+    const p = PN[i];
+    if(lineFilter && p.ligne !== lineFilter) continue;
+    if(wantPN){ const t = norm(p.title).match(/^pn\s+(\S+)/); if(!t || t[1] !== wantPN[1]) continue; }
+    const fn = favOf(p); const key = fn && fn.note ? p.key + ' ' + norm(fn.note) : p.key;
+    if(toks.every(t => key.includes(t))) out.push(i);
+  }
+  if(lineFilter) out.sort((a, b) => pkNum(PN[a]) - pkNum(PN[b]));
+  const head = lineFilter ? '<div class="empty" style="padding:10px 14px">Ligne ' + lineFilter + ' · ' + out.length + ' résultat' + (out.length > 1 ? 's' : '') + ' (tri par PK)</div>' : '';
+  box.innerHTML = head + (out.length ? out.map(i => '<button data-i="' + i + '"><div><b>' + PN[i].title + '</b><br><span>' + [PN[i].ligne !== '—' ? 'Ligne ' + PN[i].ligne : '', PN[i].voie !== '—' ? 'voie ' + PN[i].voie : '', PN[i].pk !== '—' ? 'PK ' + PN[i].pk : '', PN[i].kind === 'poi' ? 'point d\'intérêt' : '', PN[i].com].filter(Boolean).join(' · ') + '</span></div></button>').join('')
+    : '<div class="empty">Aucun passage à niveau trouvé</div>');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => goTo(+b.dataset.i));
+  box.style.display = 'block';
+}
+
+
+/* ---- line filter ---- */
+let lineFilter = '';
+const pkNum = p => { const m = String(p.pk).match(/(\d+)\+(\d+)/); return m ? +m[1] + m[2] / 1000 : 1e9; };
+function setChips(){
+  $('lineLbl').textContent = lineFilter ? 'Ligne ' + lineFilter : 'Ligne : toutes';
+  $('lineBtn').classList.toggle('on', !!lineFilter);
+  $('q').placeholder = lineFilter ? 'Rechercher un PN sur la ' + lineFilter + '…' : 'Rechercher : PN, ligne, PK, commune…';
+}
+function applyLine(l){
+  lineFilter = l || '';
+  try { localStorage.setItem('line', lineFilter); } catch(e){}
+  closeSheet();
+  cluster.clearLayers();
+  const idx = [];
+  markers.forEach((m, i) => { if(!lineFilter || PN[i].ligne === lineFilter) idx.push(i); });
+  cluster.addLayers(idx.map(i => markers[i]));
+  setChips();
+  const nPN = idx.filter(i => PN[i].kind !== 'poi').length;
+  $('count').innerHTML = '<b>' + nPN.toLocaleString('fr-FR') + '</b> passages à niveau' + (lineFilter ? ' · ligne ' + lineFilter : '');
+  updateLabels();
+  $('q').value = ''; $('clear').style.display = 'none'; $('results').style.display = 'none';
+  if(lineFilter && idx.length) map.fitBounds(L.latLngBounds(idx.map(i => [PN[i].lat, PN[i].lon])), {padding:[30, 30], maxZoom:13});
+}
+function lineStats(){
+  const st = {};
+  PN.forEach(p => { if(p.ligne !== '—' && p.kind !== 'poi') st[p.ligne] = (st[p.ligne] || 0) + 1; });
+  return Object.entries(st).sort((a, b) => a[0].localeCompare(b[0], 'fr', {numeric:true}));
+}
+let LINES = null;
+function renderLines(){
+  if(!LINES) LINES = lineStats();
+  const q = $('lineQ').value.replace(/\D/g, '');
+  const FAV = ['650000', '656000', '655000'];
+  const cnt = Object.fromEntries(LINES);
+  const item = (l, n, cls) => '<button class="' + cls + '" data-l="' + l + '"><b>' + (l ? 'Ligne ' + l : 'Toutes les lignes') + (l === lineFilter ? ' ✓' : '') + '</b><span>' + n + '</span></button>';
+  let html = '';
+  if(!q){
+    html += item('', 'Recherche sur toute la France', 'all');
+    html += FAV.filter(l => cnt[l]).map(l => item(l, cnt[l] + ' PN · secteur', 'fav')).join('');
+  }
+  html += LINES.filter(([l]) => (!q || l.includes(q)) && (q || !FAV.includes(l))).slice(0, 300).map(([l, n]) => item(l, n + ' PN', '')).join('');
+  $('lineList').innerHTML = html || '<div class="empty">Aucune ligne</div>';
+  $('lineList').querySelectorAll('button').forEach(b => b.onclick = () => { $('linePick').classList.remove('open'); applyLine(b.dataset.l); });
+}
+$('lineBtn').onclick = () => { $('linePick').classList.add('open'); $('lineQ').value = ''; renderLines(); setTimeout(() => $('lineQ').focus(), 50); };
+$('lineQ').addEventListener('input', renderLines);
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('open'));
+
+/* ---- S11 schemas ---- */
+let vmap = null;
+function openDocs(){
+  const S = window.S11 || [];
+  $('docList').innerHTML = S.length ? S.map((d, i) => '<button data-i="' + i + '"><b>' + d.title + '</b><span>' + d.sub + '</span></button>').join('') : '<div class="empty">Aucun schéma</div>';
+  $('docList').querySelectorAll('button').forEach(b => b.onclick = () => openViewer(S[+b.dataset.i]));
+  $('docs').classList.add('open');
+}
+function openViewer(d){
+  $('vTitle').textContent = d.title;
+  $('viewer').classList.add('open');
+  if(vmap){ vmap.remove(); vmap = null; }
+  vmap = L.map('vmap', {crs:L.CRS.Simple, minZoom:-2, maxZoom:d.maxZoom + 1.5, zoomSnap:0.25, attributionControl:false, zoomControl:false});
+  const b = L.latLngBounds(vmap.unproject([0, d.h], d.maxZoom), vmap.unproject([d.w, 0], d.maxZoom));
+  L.tileLayer('s11/' + d.id + '/{z}/{x}/{y}.webp', {bounds:b, minZoom:-2, minNativeZoom:0, maxNativeZoom:d.maxZoom, maxZoom:d.maxZoom + 1.5, noWrap:true, tileSize:256}).addTo(vmap);
+  vmap.setMaxBounds(b.pad(0.05));
+  const el = $('vmap'), H = el.clientHeight || 600;
+  const z = Math.min(d.maxZoom, d.maxZoom + Math.log2(H / d.h));
+  vmap.setView(vmap.unproject([Math.min(d.w / 2, (el.clientWidth || 400) / 2 * Math.pow(2, d.maxZoom - z)), d.h / 2], d.maxZoom), z, {animate:false});
+}
+function closeViewer(){ $('viewer').classList.remove('open'); if(vmap){ vmap.remove(); vmap = null; } }
+$('vClose').onclick = closeViewer;
+$('lblBtn').onclick = toggleLabels;
+$('lblBtn').classList.toggle('off', !labelsOn);
+$('openMenu').onclick = () => $('menu').classList.add('open');
+$('mS11').onclick = () => { $('menu').classList.remove('open'); openDocs(); };
+
+
+/* ---- favourites & personal notes (stored on this phone) ---- */
+let FAV = {}; try { FAV = JSON.parse(localStorage.getItem('fav') || '{}'); } catch(e){ FAV = {}; }
+const favId = p => p.kind === 'poi' ? 'poi|' + p.title + '|' + p.lat.toFixed(3) + ',' + p.lon.toFixed(3) : p.ligne + '|' + p.title + '|' + String(p.pk).replace('≈ ', '');
+const favOf = p => FAV[favId(p)] || null;
+function saveFav(){ try { localStorage.setItem('fav', JSON.stringify(FAV)); } catch(e){} updateFavCount(); }
+function updateFavCount(){ const n = Object.values(FAV).filter(f => f.f).length, m = Object.values(FAV).filter(f => f.note).length; $('favCount').textContent = n + ' favori' + (n > 1 ? 's' : '') + ' · ' + m + ' note' + (m > 1 ? 's' : ''); }
+function styleMarker(i){
+  const p = PN[i], m = markers[i]; if(!m) return;
+  const f = favOf(p);
+  m.setStyle(f && f.f ? {color:'#ffcc33', weight:4} : {color:'#fff', weight:2.5});
+}
+$('favBtn').onclick = () => {
+  if(selected == null) return;
+  const p = PN[selected], id = favId(p), f = FAV[id] || {};
+  f.f = !f.f; f.t = p.title; f.l = p.ligne;
+  if(!f.f && !f.note) delete FAV[id]; else FAV[id] = f;
+  saveFav(); styleMarker(selected); showFavState(p); updateLabels();
+};
+let noteT;
+$('myNote').addEventListener('input', () => {
+  if(selected == null) return;
+  clearTimeout(noteT);
+  noteT = setTimeout(() => {
+    const p = PN[selected], id = favId(p), f = FAV[id] || {};
+    f.note = $('myNote').value.trim(); f.t = p.title; f.l = p.ligne;
+    if(!f.f && !f.note) delete FAV[id]; else FAV[id] = f;
+    saveFav();
+  }, 400);
+});
+function showFavState(p){
+  const f = favOf(p);
+  $('favBtn').textContent = f && f.f ? '★' : '☆';
+  $('favBtn').classList.toggle('on', !!(f && f.f));
+  $('myNote').value = f && f.note ? f.note : '';
+}
+function openFavs(){
+  const items = [];
+  PN.forEach((p, i) => { const f = favOf(p); if(f) items.push([i, f]); });
+  items.sort((a, b) => (b[1].f ? 1 : 0) - (a[1].f ? 1 : 0) || a[1].t.localeCompare(b[1].t, 'fr', {numeric:true}));
+  $('favList').innerHTML = items.length ? items.map(([i, f]) => '<button data-i="' + i + '"><b>' + (f.f ? '★ ' : '📝 ') + PN[i].title + '</b><span>' + [PN[i].ligne !== '—' ? 'Ligne ' + PN[i].ligne : '', PN[i].pk !== '—' ? 'PK ' + PN[i].pk : '', PN[i].com].filter(Boolean).join(' · ') + (f.note ? '<br>« ' + f.note.replace(/&/g,'&amp;').replace(/</g,'&lt;') + ' »' : '') + '</span></button>').join('')
+    : '<div class="empty">Aucun favori pour l\'instant. Ouvre un PN et touche l\'étoile ☆, ou écris une note.</div>';
+  $('favList').querySelectorAll('button').forEach(b => b.onclick = () => { $('favs').classList.remove('open'); goTo(+b.dataset.i); });
+  $('favs').classList.add('open');
+}
+$('mFav').onclick = () => { $('menu').classList.remove('open'); openFavs(); };
+
+/* ---- nearest PN ---- */
+function distKm(a, b, c, d){ const R = 6371, t = Math.PI / 180, x = (d - b) * t * Math.cos((a + c) / 2 * t), y = (c - a) * t; return Math.hypot(x, y) * R; }
+function bearing(a, b, c, d){ const t = Math.PI / 180, y = Math.sin((d - b) * t) * Math.cos(c * t), x = Math.cos(a * t) * Math.sin(c * t) - Math.sin(a * t) * Math.cos(c * t) * Math.cos((d - b) * t); return (Math.atan2(y, x) / t + 360) % 360; }
+function fmtDist(k){ return k < 1 ? Math.round(k * 1000 / 10) * 10 + ' m' : (k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k)) + ' km'; }
+const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+function renderNear(){
+  if(!meMarker){ $('nearMsg').style.display = 'block'; $('nearMsg').textContent = 'Recherche de ta position… (active la localisation du téléphone)'; $('nearList').innerHTML = ''; return; }
+  $('nearMsg').style.display = 'none';
+  const me = meMarker.getLatLng(), res = [];
+  PN.forEach((p, i) => { if(p.kind === 'poi' || (lineFilter && p.ligne !== lineFilter)) return; if(Math.abs(p.lat - me.lat) > 0.5 || Math.abs(p.lon - me.lng) > 0.7) return; res.push([distKm(me.lat, me.lng, p.lat, p.lon), i]); });
+  res.sort((a, b) => a[0] - b[0]);
+  $('nearList').innerHTML = res.slice(0, 15).map(([d, i]) => { const p = PN[i], br = bearing(me.lat, me.lng, p.lat, p.lon);
+    return '<button data-i="' + i + '" style="display:flex;align-items:center;gap:10px"><div><b>' + (favOf(p) && favOf(p).f ? '★ ' : '') + p.title + '</b><span>' + [p.ligne !== '—' ? 'Ligne ' + p.ligne : '', p.pk !== '—' ? 'PK ' + p.pk : '', p.com].filter(Boolean).join(' · ') + '</span></div><div class="dist">' + fmtDist(d) + '<small><span class="arrow" style="transform:rotate(' + Math.round(br) + 'deg)">↑</span> ' + DIRS[Math.round(br / 45) % 8] + '</small></div></button>'; }).join('')
+    || '<div class="empty">Aucun PN à moins de 50 km' + (lineFilter ? ' sur la ligne ' + lineFilter : '') + '.</div>';
+  $('nearList').querySelectorAll('button').forEach(b => b.onclick = () => { $('near').classList.remove('open'); goTo(+b.dataset.i); });
+}
+let nearTimer = null;
+$('nearBtn').onclick = () => {
+  $('near').classList.add('open');
+  if(!meMarker){ firstFix = false; locate(); }
+  renderNear();
+  clearInterval(nearTimer);
+  nearTimer = setInterval(() => { if(!$('near').classList.contains('open')){ clearInterval(nearTimer); return; } renderNear(); }, 3000);
+};
+
+/* ---- offline map ---- */
+const SECTOR = [[42.75, -1.85], [44.56, 0.20]];
+const OFF_STYLES = ['liberty', 'positron', 'dark'];
+let offAbort = false;
+const lon2x = (lon, z) => Math.floor((lon + 180) / 360 * Math.pow(2, z));
+const lat2y = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z)); };
+function tileCount(b, zmax, zmin){ let n = 0; for(let z = zmin; z <= zmax; z++){ n += (lon2x(b[1][1], z) - lon2x(b[0][1], z) + 1) * (lat2y(b[0][0], z) - lat2y(b[1][0], z) + 1); } return n; }
+function estimate(){
+  const zmax = $('offDetail').checked ? 14 : 13, n = tileCount(SECTOR, zmax, 0);
+  $('offSectorEst').textContent = '≈ ' + n.toLocaleString('fr-FR') + ' tuiles, ' + Math.round(n * 0.018) + ' Mo environ';
+  const v = map.getBounds(), vb = [[v.getSouth(), v.getWest()], [v.getNorth(), v.getEast()]], nv = tileCount(vb, zmax, 0);
+  $('offViewEst').textContent = '≈ ' + nv.toLocaleString('fr-FR') + ' tuiles, ' + Math.max(1, Math.round(nv * 0.018)) + ' Mo environ' + (nv > 60000 ? ' — zone trop grande, zoome davantage' : '');
+  showCacheSize();
+}
+function showCacheSize(){
+  if(!window.PNCache){ $('offSize').textContent = 'Disponible dans l\'appli Android uniquement.'; return; }
+  const [mb, n] = PNCache.sizeMb().split('|');
+  $('offSize').textContent = 'Carte enregistrée sur le téléphone : ' + mb + ' Mo (' + (+n).toLocaleString('fr-FR') + ' fichiers)';
+}
+async function getJSON(u){ const r = await fetch(viaCache(u)); if(!r.ok) throw new Error(r.status); return r.json(); }
+async function downloadArea(b){
+  if(!window.PNCache){ alertBox('Le téléchargement hors connexion ne marche que dans l\'appli Android.'); return; }
+  offAbort = false;
+  const zmax = $('offDetail').checked ? 14 : 13;
+  $('offProg').style.display = 'grid'; $('offTxt').textContent = 'Préparation…'; $('offBar').style.width = '0';
+  const urls = [];
+  try {
+    const fonts = new Set(); let glyphs = null;
+    for(const st of OFF_STYLES){
+      const style = await getJSON(OFM + st);
+      glyphs = style.glyphs || glyphs;
+      if(style.sprite){ const sp = typeof style.sprite === 'string' ? [style.sprite] : style.sprite.map(x => x.url); sp.forEach(u => ['.json', '.png', '@2x.json', '@2x.png'].forEach(e => urls.push(u + e))); }
+      for(const l of style.layers){ const f = l.layout && l.layout['text-font']; if(Array.isArray(f) && typeof f[0] === 'string') fonts.add(f.join(',')); }
+      for(const src of Object.values(style.sources)){
+        if(src.type !== 'vector' && src.type !== 'raster') continue;
+        let tj = src;
+        if(src.url){ try { tj = await getJSON(src.url); } catch(e){ continue; } }
+        const tpl = (tj.tiles || [])[0]; if(!tpl) continue;
+        const z1 = Math.min(zmax, tj.maxzoom != null ? tj.maxzoom : zmax), z0 = tj.minzoom || 0;
+        for(let z = z0; z <= z1; z++){
+          for(let x = lon2x(b[0][1], z); x <= lon2x(b[1][1], z); x++)
+            for(let y = lat2y(b[1][0], z); y <= lat2y(b[0][0], z); y++)
+              urls.push(tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+        }
+      }
+    }
+    if(glyphs) for(const f of fonts) for(const r of ['0-255', '256-511', '8192-8447']) urls.push(glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r));
+  } catch(e){ $('offTxt').textContent = 'Impossible de préparer le téléchargement : vérifie ta connexion.'; return; }
+  const todo = [...new Set(urls)].filter(u => !PNCache.has(u));
+  const total = todo.length; let done = 0, fail = 0, k = 0;
+  const t0 = Date.now();
+  const worker = async () => {
+    while(!offAbort && k < todo.length){
+      const u = todo[k++];
+      try { const r = await fetch(viaCache(u)); if(!r.ok && r.status !== 204) fail++; } catch(e){ fail++; }
+      done++;
+      if(done % 25 === 0 || done === total){
+        $('offBar').style.width = (100 * done / Math.max(1, total)) + '%';
+        const rest = (Date.now() - t0) / done * (total - done) / 1000;
+        $('offTxt').textContent = done.toLocaleString('fr-FR') + ' / ' + total.toLocaleString('fr-FR') + ' fichiers' + (fail ? ' · ' + fail + ' échecs' : '') + (done < total ? ' · reste ≈ ' + Math.ceil(rest / 60) + ' min' : '');
+      }
+    }
+  };
+  if(!total){ $('offBar').style.width = '100%'; $('offTxt').textContent = 'Cette zone est déjà enregistrée ✓'; showCacheSize(); return; }
+  await Promise.all(Array.from({length:6}, worker));
+  $('offTxt').textContent = offAbort ? 'Arrêté (' + done + ' fichiers enregistrés, tu peux reprendre plus tard).' : 'Terminé ✓ ' + (total - fail).toLocaleString('fr-FR') + ' fichiers enregistrés' + (fail ? ', ' + fail + ' échecs (relance pour compléter)' : '') + '.';
+  showCacheSize();
+}
+function alertBox(t){ $('offProg').style.display = 'grid'; $('offTxt').textContent = t; }
+$('mOff').onclick = () => { $('menu').classList.remove('open'); $('offline').classList.add('open'); estimate(); };
+$('offDetail').onchange = estimate;
+$('offSector').onclick = () => downloadArea(SECTOR);
+$('offView').onclick = () => { const v = map.getBounds(); const b = [[v.getSouth(), v.getWest()], [v.getNorth(), v.getEast()]]; if(tileCount(b, $('offDetail').checked ? 14 : 13, 0) > 60000){ alertBox('Zone trop grande : zoome davantage sur la carte avant de télécharger.'); return; } downloadArea(b); };
+$('offStop').onclick = () => { offAbort = true; };
+$('offClear').onclick = () => { if(window.PNCache){ PNCache.clear(); showCacheSize(); } };
+updateFavCount();
+
+/* data */
+function useData(d){
+  const n = d.pn.n, la = d.pn.la, lo = d.pn.lo;
+  COM = d.com || [''];
+  const K = d.pn.k || [], O = d.pn.o || [], C = d.pn.c || [], S = d.pn.s || [];
+  PN = n.map((name, i) => { const p = parseName(name); p.kind = 'pn'; p.name = name; p.lat = la[i] / 1e5; p.lon = lo[i] / 1e5; p.key = norm(name + ' ' + p.pk.replace('+', '.')); p.sncf = S[i] === 1 || S[i] === 2; p.snap = S[i] >= 2; return extra(p, K[i], O[i], C[i]); });
+  if(d.z) PN = PN.concat(d.z.map(z => { const p = parseZone(z); return extra(p, p._x[0], p._x[1], p._x[2]); }));
+  drawPoints();
+  $('overlay').classList.add('hide');
+  if(window.startIntro) setTimeout(window.startIntro, 150);
+  let saved = ''; try { saved = localStorage.getItem('line') || ''; } catch(e){}
+  if(saved) setTimeout(() => applyLine(saved), 300);
+}
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+// iPhone: the map server is reached through the app's offline cache (pncache://)
+const IOS = window.PN_PLATFORM === 'ios';
+const viaCache = u => (IOS && u.startsWith('https://tiles.openfreemap.org/')) ? 'pncache://' + u.slice(8) : u;
+const glReq = url => ({url:viaCache(url)});
+if(IOS){ const a = document.getElementById('nA'); if(a && a.lastChild) a.lastChild.textContent = 'Plans'; }
+const OFM = 'https://tiles.openfreemap.org/styles/';
+const BASES = [
+  {name:'Plan', gl:'liberty'},
+  {name:'Satellite', raster:['World_Imagery', 'Reference/World_Boundaries_and_Places', 'Reference/World_Transportation']},
+  {name:'Clair', gl:'positron'},
+  {name:'Sombre', gl:'dark'}
+];
+const LABEL_SCALE = 1.35;
+function scaleSize(v){
+  if(typeof v === 'number') return Math.round(v * LABEL_SCALE * 10) / 10;
+  if(Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'step')){
+    const out = v.slice(); const start = v[0] === 'interpolate' ? 4 : 3;
+    if(v[0] === 'step') out[2] = scaleSize(v[2]);
+    for(let k = start; k < out.length; k += 2) out[k] = scaleSize(out[k]);
+    return out;
+  }
+  if(v && v.stops) return Object.assign({}, v, {stops:v.stops.map(([z, x]) => [z, scaleSize(x)])});
+  return v;
+}
+function boostLabels(gl, dark){
+  for(const l of gl.getStyle().layers){
+    if(l.type !== 'symbol' || !l.layout || l.layout['text-size'] === undefined) continue;
+    if(!/label|place|name|water|highway|road/i.test(l.id)) continue;
+    try {
+      gl.setLayoutProperty(l.id, 'text-size', scaleSize(l.layout['text-size']));
+      if(/label_(city|town|village|other|state)|place_/.test(l.id)){
+        gl.setPaintProperty(l.id, 'text-halo-width', 2);
+        gl.setPaintProperty(l.id, 'text-halo-color', dark ? 'rgba(0,0,0,0.9)' : 'rgba(255,255,255,0.95)');
+      }
+    } catch(e){}
+  }
+}
+const OFM_TILES = 'https://tiles.openfreemap.org/planet';
+// Railways drawn bold on top of the base map (below the place names)
+function addRails(gl, dark){
+  const st = gl.getStyle();
+  let src = Object.keys(st.sources).find(k => st.sources[k].type === 'vector');
+  if(!src){ gl.addSource('omt', {type:'vector', url:OFM_TILES}); src = 'omt'; }
+  const before = (st.layers.find(l => l.type === 'symbol') || {}).id;
+  const main = ['all', ['==', ['get', 'class'], 'rail'],
+    ['!', ['in', ['coalesce', ['get', 'service'], ''], ['literal', ['yard', 'siding', 'spur', 'crossover']]]]];
+  const w = (a, b, c, d) => ['interpolate', ['exponential', 1.4], ['zoom'], 5, a, 9, b, 13, c, 18, d];
+  const add = (id, paint, filter) => { try { if(!gl.getLayer(id)) gl.addLayer({id, type:'line', source:src, 'source-layer':'transportation', filter:filter || main, layout:{'line-join':'round', 'line-cap':'butt'}, paint}, before); } catch(e){ console.warn(e); } };
+  add('pn-rail-glow', {'line-color':dark ? '#ffd166' : '#ffffff', 'line-opacity':0.9, 'line-width':w(2.5, 5, 9, 16)});
+  add('pn-rail-casing', {'line-color':dark ? '#f2b705' : '#1f2a33', 'line-width':w(1.6, 3.2, 6, 11)});
+  add('pn-rail-dash', {'line-color':'#ffffff', 'line-width':w(0.4, 1.2, 2.6, 5), 'line-dasharray':[2.5, 2.5]});
+}
+let baseIdx = 0, baseLayer = null, railOverlay = null;
+function setBase(i){
+  baseIdx = i;
+  if(baseLayer) map.removeLayer(baseLayer);
+  if(railOverlay){ map.removeLayer(railOverlay); railOverlay = null; }
+  const b = BASES[i];
+  if(b.gl && L.maplibreGL){
+    baseLayer = L.maplibreGL({style:OFM + b.gl, attributionControl:false, transformRequest:glReq});
+    baseLayer.addTo(map);
+    const gl = baseLayer.getMaplibreMap();
+    const done = () => { boostLabels(gl, b.gl === 'dark'); addRails(gl, b.gl === 'dark'); };
+    if(gl.isStyleLoaded()) done(); else gl.once('styledata', () => setTimeout(done, 0));
+  } else {
+    const list = b.raster || ['World_Street_Map'];
+    baseLayer = L.layerGroup(list.map(svc => L.tileLayer(ESRI + svc + '/MapServer/tile/{z}/{y}/{x}', {maxNativeZoom:19, maxZoom:19, detectRetina:false}))).addTo(map);
+    if(L.maplibreGL){
+      if(!map.getPane('rails')){ const pane = map.createPane('rails'); pane.style.zIndex = 350; pane.style.pointerEvents = 'none'; }
+      railOverlay = L.maplibreGL({pane:'rails', interactive:false, attributionControl:false, transformRequest:glReq,
+        style:{version:8, sources:{omt:{type:'vector', url:OFM_TILES}}, layers:[]}}).addTo(map);
+      const g2 = railOverlay.getMaplibreMap();
+      const go = () => addRails(g2, true);
+      if(g2.isStyleLoaded()) go(); else g2.once('load', go);
+    }
+  }
+  map.getPane('overlayPane').style.zIndex = 450;
+  $('layer').title = b.name;
+  try { localStorage.setItem('base3', i); } catch(e){}
+}
+function loadBase(){
+  let i = 0; try { i = +(localStorage.getItem('base3') || 0) % BASES.length; } catch(e){}
+  setBase(i);
+  $('layer').onclick = () => { setBase((baseIdx + 1) % BASES.length); $('count').textContent = 'Fond : ' + BASES[baseIdx].name; };
+}
+let meMarker = null, meAcc = null, firstFix = true;
+function onPos(lat, lon, acc){
+  const ll = [lat, lon];
+  if(!meMarker){
+    meAcc = L.circle(ll, {renderer:ptRenderer, radius:acc, color:'#2b8cff', weight:1, fillOpacity:.1, interactive:false}).addTo(map);
+    meMarker = L.marker(ll, {icon:L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[18,18]}), interactive:false, zIndexOffset:1000}).addTo(map);
+  } else { meMarker.setLatLng(ll); meAcc.setLatLng(ll).setRadius(acc); }
+  if(firstFix){ firstFix = false; map.flyTo(ll, Math.max(map.getZoom(), 13), {duration:.8}); }
+}
+window.onNativePos = (lat, lon, acc) => onPos(lat, lon, acc);
+window.onNativeLocErr = msg => { $('count').textContent = msg; };
+let locStarted = false;
+function locate(){
+  if(window.PNLoc){ PNLoc.start(); return; }       // Android app: native location
+  if(!navigator.geolocation || locStarted) return;
+  locStarted = true;
+  navigator.geolocation.watchPosition(pos => onPos(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+    err => { locStarted = false; $('count').textContent = 'Position indisponible'; }, {enableHighAccuracy:true, maximumAge:10000});
+}
+$('loc').onclick = () => { if(meMarker){ map.flyTo(meMarker.getLatLng(), Math.max(map.getZoom(), 14), {duration:.6}); } else { firstFix = true; $('count').textContent = 'Recherche de ta position…'; locate(); } };
+function loadData(){ useData(window.PN_DATA); }
+window.closeSheetIfOpen = () => {
+  if($('viewer').classList.contains('open')){ closeViewer(); return true; }
+  for(const id of ['docs', 'linePick', 'menu', 'favs', 'near', 'offline']) if($(id).classList.contains('open')){ $(id).classList.remove('open'); return true; } if($('sheet').classList.contains('open')){ closeSheet(); return true; } if($('results').style.display === 'block'){ $('results').style.display = 'none'; return true; } return false; };
+
+
+/* intro */
+(function(){
+  const el = document.getElementById('intro');
+  let seen = false; try { seen = sessionStorage.getItem('intro') === '1'; sessionStorage.setItem('intro', '1'); } catch(e){}
+  if(seen || /[?&]nointro/.test(location.search)){ el.remove(); return; }
+  const end = () => { if(!el.isConnected) return; el.classList.add('out'); setTimeout(() => el.remove(), 550); };
+  el.addEventListener('click', end);
+  let started = false;
+  // the scene starts once the map is built, so the heavy loading does not make it stutter
+  window.startIntro = () => {
+    if(started || !el.isConnected) return; started = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.add('play'); setTimeout(end, 4300); }));
+  };
+  setTimeout(window.startIntro, 2500);
+})();
+initMap();
+loadBase();
+loadData();
+locate();
+</script>
+<script>
+/* Mise à jour de l'appli : remplace le bandeau natif par une carte sobre. */
+(function(){
+  if(window.onAppUpdate)return;
+  var css='#appUpd{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483647;background:#141f29;color:#eef3f7;border:1px solid #2a3b49;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.55);font:15px/1.4 Inter,system-ui,-apple-system,Roboto,sans-serif;display:grid;grid-template-columns:40px 1fr;gap:4px 12px;transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.8,.2,1);max-width:520px;margin:0 auto}'
+   +'#appUpd.on{transform:none}'
+   +'#appUpd .ic{grid-row:span 2;width:40px;height:40px;border-radius:12px;background:#1c2b38;display:grid;place-items:center}'
+   +'#appUpd b{font-size:16px;font-weight:700}#appUpd span{color:#8fa3b3;font-size:14px}'
+   +'#appUpd .ac{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:10px}'
+   +'#appUpd button{min-height:42px;border-radius:10px;padding:0 16px;font:600 15px Inter,system-ui,sans-serif;border:1px solid #2a3b49;background:transparent;color:#eef3f7}'
+   +'#appUpd button.go{background:#eef3f7;color:#0d1b26;border-color:#eef3f7}'
+   +'@media (prefers-reduced-motion:reduce){#appUpd{transition:none}}';
+  function show(){
+    if(document.getElementById('appUpd'))return;
+    var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+    var d=document.createElement('div');d.id='appUpd';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Nouvelle version disponible');
+    d.innerHTML='<div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#eef3f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>'
+      +'<b>Nouvelle version disponible</b><span>Les dernières améliorations de PN de France sont prêtes.</span>'
+      +'<div class="ac"><button type="button" class="later">Plus tard</button><button type="button" class="go">Mettre à jour</button></div>';
+    document.body.appendChild(d);requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('on')})});
+    d.querySelector('.later').onclick=function(){d.classList.remove('on');setTimeout(function(){d.remove()},400)};
+    d.querySelector('.go').onclick=function(){if(window.PNUpd)PNUpd.reload();else location.reload()};
+  }
+  window.onAppUpdate=show;
+  /* Versions de l'appli qui affichent encore l'ancien bandeau : on le remplace. */
+  new MutationObserver(function(){var o=document.getElementById('__upd');if(o){o.remove();show()}}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+</body>
+</html>
