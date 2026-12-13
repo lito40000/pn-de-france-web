@@ -98,8 +98,6 @@
   document.head.appendChild(gst);
   let gLayer = null;
   function drawGares(){
-    if(gLayer){ gLayer.clearLayers(); }
-    return;   // pastilles des gares retirées de la carte (demande) ; horaires toujours dans la fiche d'une gare
     if(typeof map === 'undefined' || !map || typeof PN === 'undefined' || !PN.length) return;
     if(!gLayer) gLayer = L.layerGroup().addTo(map);
     gLayer.clearLayers();
