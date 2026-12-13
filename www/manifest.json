@@ -1,13 +1,14 @@
 {
  "minApk": 41,
- "updated": "2026-12-13T10:51:16",
+ "updated": "2026-12-13T11:28:19",
  "files": {
   "annuaire.html": "d1241d17b5450132ac7fcebf518ea2d14bd36cbe59cea19d8c3810b0ab498c90",
+  "apkupdate.js": "0fed8c11261407b2828235d049cd33116704cd1e70f8db406654ad978ed3aeee",
   "equipe-lib.js": "37af250ed3dae12cf1dc7b2974c5c06d21e238d84b2f73ee9945def774e3ba34",
   "equipe.js": "33d9d72a4d501f74a5216cdde87ddd2afd8e333b130ccfec28bafc0d640321ce",
   "imajnet-login.js": "4e9693a3fe50b94bb0ef71e429a853a4369ef60a71f39301aac82484e39a87a8",
   "incidents.js": "75cba9b7df9b4a35e943290f1e400684ecde97c0a0db27d713abfec12177ea74",
-  "index.html": "7d4a3c436eb5ea8b77dee784c9b41749319a3e9854d92c32d96c3c20bfe5ab03",
+  "index.html": "1978e4b61b0181ad91986fecb7d6306cb048c9c4b674d268e20b13f5c04a6576",
   "lignes.js": "1cb47571982cbffc14d9436db72318856506df09d96b1b5fc21c3e1a6d22d668",
   "pn.js": "d8bab5a395fb73017ae1defed0058b3dca97dafe55fcd660bffa2a1606dd6a66",
   "reseau.js": "f90b857b397ad0b4f670d879307b10d70af7a47dbfb3542dfa734109807a8ce9",
